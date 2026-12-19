@@ -1,0 +1,43 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+version = "${project.mod_version}+${project.minecraft_version}"
+group = project.maven_group
+
+base { archivesName = project.archives_base_name }
+
+// The WindChat jar to build against: libs/ in the Windfire repo, or WindChat's
+// own build output when this folder sits inside the WindChat repo.
+def libsJar = fileTree(dir: 'libs', include: 'windchat-*.jar')
+def windchatJar = !libsJar.isEmpty() ? libsJar
+        : fileTree(dir: '../build/libs', include: 'windchat-*.jar', exclude: '*-sources.jar')
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+    compileOnly windchatJar
+    localRuntime windchatJar
+}
+
+processResources {
+    def version = project.version
+    inputs.property "version", version
+    filesMatching("fabric.mod.json") { expand "version": version }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 25
+    it.options.encoding = 'UTF-8'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+    from("LICENSE") { rename { "LICENSE_windfire" } }
+}
